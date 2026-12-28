@@ -1981,8 +1981,6 @@ function init() {
   $('load').remove(); show('hud', true);
   let start = 0;
   try { const h = window.claude && window.claude.hot; if (h && h.data && typeof h.data.phase === 'number') start = clamp(h.data.phase, 0, 5); if (h && h.data && h.data.draft) Object.assign(DRAFT, h.data.draft); } catch (e) { }
-  let prova = ''; try { prova = (new URLSearchParams(location.search).get('prova') || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); } catch (e) { }
-  if (prova === 'MARINER4') start = 6;
   if (start >= 5) goPhase(start); else { startPhase(start); $('fade').style.opacity = 0; }
   last = performance.now(); requestAnimationFrame(loop);
 }
