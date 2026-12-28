@@ -975,7 +975,7 @@ function phIntro() {
   const pad = ship.userData.pad;
   ship.position.set(pad.x, pad.y + 400, pad.z);
   upd = orbitBase;
-  const PW = 'ARES7', okKey = () => { try { return localStorage.getItem('missioMart.key') === PW; } catch (e) { return false; } };
+  const PW = 'MARINER4', okKey = () => { try { return localStorage.getItem('missioMart.key') === PW; } catch (e) { return false; } };
   if (okKey()) { $('pwbox').classList.add('hide'); $('go1').focus({ preventScroll: true }); } else $('pw').focus({ preventScroll: true });
   $('pw').onkeydown = ev => { if (ev.key === 'Enter') $('go1').click(); };
   $('go1').onclick = () => {
