@@ -1675,16 +1675,20 @@ function openTerm() {
       <label for="fg">GRUP:</label><input id="fg" value="${esc(DRAFT.g)}">
       <p>&gt; ESCRIU UN MISSATGE PER INFORMAR LA TERRA QUE HEU TROBAT LA TRIPULACIÓ I QUE TORNEU A CASA.</p>
       <label for="ft">MISSATGE:</label><textarea id="ft" spellcheck="false">${esc(DRAFT.t)}</textarea>
+      <p>&gt; INFORME DE LA MISSIÓ: A PARTIR DE LES PISTES (LES NOTES DE L'EQUIP), EXPLICA QUÈ LI VA PASSAR A LA TRIPULACIÓ DE L'ARES-7.</p>
+      <label for="fx">INFORME:</label><textarea id="fx" spellcheck="false">${esc(DRAFT.x)}</textarea>
       <div><button class="tb" id="tnext" type="button">[ SEGÜENT ▶ ]</button><button class="tb" id="tclose" type="button">[ TANCAR ]</button></div><p id="terr" class="err"></p>`;
     tscr.appendChild(f); $('fn').focus({ preventScroll: true });
-    ['fn', 'fg', 'ft'].forEach((id, i) => $(id).addEventListener('input', e => { DRAFT['ngt'[i]] = e.target.value; snap(); }));
+    ['fn', 'fg', 'ft', 'fx'].forEach((id, i) => $(id).addEventListener('input', e => { DRAFT['ngtx'[i]] = e.target.value; snap(); }));
     $('tclose').onclick = closeTerm;
     $('tnext').onclick = () => {
       const n = $('fn').value.trim(), t = $('ft').value.trim(), words = t.split(/\s+/).filter(Boolean).length;
       if (!n) { $('terr').textContent = '> ERROR: FALTA EL NOM.'; $('fn').focus(); return; }
       if (words < 8) { $('terr').textContent = `> ERROR: MISSATGE MASSA CURT (${words} PARAULES). MÍNIM 8.`; $('ft').focus(); return; }
-      DRAFT.n = n; DRAFT.g = $('fg').value.trim(); DRAFT.t = t; snap();
-      f.remove(); tline('> ' + n.toUpperCase() + (DRAFT.g ? ' · ' + DRAFT.g.toUpperCase() : '')); tline(t);
+      const x = String($('fx').value || '').trim(), wx = x.split(/\s+/).filter(Boolean).length;
+      if (wx < 20) { $('terr').textContent = `> ERROR: INFORME MASSA CURT (${wx} PARAULES). MÍNIM 20. EXPLICA QUÈ VA PASSAR, PAS A PAS.`; $('fx').focus(); return; }
+      DRAFT.n = n; DRAFT.g = $('fg').value.trim(); DRAFT.t = t; DRAFT.x = x; snap();
+      f.remove(); tline('> ' + n.toUpperCase() + (DRAFT.g ? ' · ' + DRAFT.g.toUpperCase() : '')); tline(t); tline('> INFORME:'); tline(x);
       typeLines(['> ABANS D\'ENVIAR: INFORME D\'AUTOAVALUACIÓ DE L\'ASTRONAUTA.', '> TRIA EL TEU RANG EN CADA LÍNIA.'], selfEval);
     };
   }
@@ -1739,7 +1743,7 @@ function closeTerm() { TERM.on = false; show('term', false); if (phase === 6) { 
 let DL = null;
 try { if (window.claude && window.claude.use) window.claude.use('downloads').then(d => { DL = d; }, () => { }); } catch (e) { }
 if (!(window.claude && window.claude.use)) DL = { save: ({ filename, data }) => { const u = URL.createObjectURL(data), a = document.createElement('a'); a.href = u; a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); return Promise.resolve(); } };
-const DRAFT = { n: '', g: '', t: '', ev: [] };
+const DRAFT = { n: '', g: '', t: '', x: '', ev: [] };
 const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 function loadPDF() {
   if (window.jspdf || loadPDF.p) return loadPDF.p;
@@ -1775,25 +1779,29 @@ function savePDF() {
   const txt = "ha completat amb èxit la missió de rescat a Mart: ha fabricat oxigen amb l'electròlisi de l'aigua, ha conduït el rover fins a la Cova del Gel, ha rescatat la tripulació de la base Ares-7 i l'ha portat de tornada a casa. Enhorabona, astronauta!";
   const tl = d.splitTextToSize(txt, 150); d.text(tl, Wd / 2, y, { align: 'center', lineHeightFactor: 1.4 }); y += tl.length * 5.2 + 6;
   // foto + rang
-  const ph = 42, pw = Math.min(100, ph * canvas.width / canvas.height);
+  const ph = 36, pw = Math.min(100, ph * canvas.width / canvas.height);
   if (DRAFT.shot) { d.addImage(DRAFT.shot, 'JPEG', 15, y, pw, ph); d.setDrawColor(...NAVY); d.setLineWidth(.6); d.rect(15, y, pw, ph); }
   const bx = DRAFT.shot ? 15 + pw + 8 : 60, bw = 195 - bx;
   d.setFillColor(246, 242, 232); d.setDrawColor(...GOLD); d.setLineWidth(.8); d.roundedRect(bx, y, bw, ph, 3, 3, 'FD');
-  d.setTextColor(...GREY); d.setFont('helvetica', 'bold'); d.setFontSize(8); d.setCharSpace(1.2); d.text('RANG ASSOLIT', bx + bw / 2, y + 9, { align: 'center' }); d.setCharSpace(0);
-  d.setTextColor(...NAVY); d.setFontSize(20); d.text(rankGlobal(), bx + bw / 2, y + 20, { align: 'center' });
-  d.setDrawColor(...GOLD); d.line(bx + 10, y + 25, bx + bw - 10, y + 25);
+  d.setTextColor(...GREY); d.setFont('helvetica', 'bold'); d.setFontSize(8); d.setCharSpace(1.2); d.text('RANG ASSOLIT', bx + bw / 2, y + 7, { align: 'center' }); d.setCharSpace(0);
+  d.setTextColor(...NAVY); d.setFontSize(20); d.text(rankGlobal(), bx + bw / 2, y + 16, { align: 'center' });
+  d.setDrawColor(...GOLD); d.line(bx + 10, y + 20, bx + bw - 10, y + 20);
   d.setFont('helvetica', 'normal'); d.setFontSize(9); d.setTextColor(...INK);
-  d.text(`Punts de control encertats a la primera`, bx + bw / 2, y + 31, { align: 'center' });
-  d.setFont('helvetica', 'bold'); d.setFontSize(12); d.text(`${SCORE.ok} de ${SCORE.tot}`, bx + bw / 2, y + 38, { align: 'center' });
+  d.text(`Punts de control encertats a la primera`, bx + bw / 2, y + 26, { align: 'center' });
+  d.setFont('helvetica', 'bold'); d.setFontSize(12); d.text(`${SCORE.ok} de ${SCORE.tot}`, bx + bw / 2, y + 32, { align: 'center' });
   y += ph + 8;
-  // transmissió
-  d.setTextColor(...NAVY); d.setFont('helvetica', 'bold'); d.setFontSize(10); d.setCharSpace(1); d.text('TRANSMISSIÓ A LA TERRA', 15, y); d.setCharSpace(0); y += 3;
-  d.setFont('helvetica', 'normal'); let fs = 10.5, lines; const maxH = 26;
-  do { d.setFontSize(fs); lines = d.splitTextToSize(pdfText('«' + DRAFT.t + '»'), 168); if (lines.length * fs * .42 + 6 <= maxH || fs <= 8) break; fs -= .5; } while (true);
-  const lh = fs * .42, maxL = Math.floor((maxH - 6) / lh); if (lines.length > maxL) { lines = lines.slice(0, maxL); lines[maxL - 1] += '…'; }
-  const boxH = lines.length * lh + 6;
-  d.setFillColor(242, 244, 247); d.rect(15, y, 180, boxH, 'F'); d.setFillColor(...GOLD); d.rect(15, y, 1.4, boxH, 'F');
-  d.setTextColor(...INK); d.setFont('times', 'italic'); d.text(lines, 21, y + 4.5 + lh * .6); y += boxH + 7;
+  // transmissió + informe (dues columnes)
+  const textBox = (title, body, x0, w, maxH) => {
+    d.setTextColor(...NAVY); d.setFont('helvetica', 'bold'); d.setFontSize(9.5); d.setCharSpace(.8); d.text(title, x0, y); d.setCharSpace(0);
+    d.setFont('times', 'italic'); let fs = 10, ls;
+    do { d.setFontSize(fs); ls = d.splitTextToSize(pdfText(body), w - 8); if (ls.length * fs * .42 + 6 <= maxH || fs <= 7.5) break; fs -= .5; } while (true);
+    const lh = fs * .42, maxL = Math.floor((maxH - 6) / lh); if (ls.length > maxL) { ls = ls.slice(0, maxL); ls[maxL - 1] += '…'; }
+    d.setFillColor(242, 244, 247); d.rect(x0, y + 2.5, w, maxH, 'F'); d.setFillColor(...GOLD); d.rect(x0, y + 2.5, 1.2, maxH, 'F');
+    d.setTextColor(...INK); d.text(ls, x0 + 5, y + 7 + lh * .6);
+  };
+  textBox('TRANSMISSIÓ A LA TERRA', '«' + DRAFT.t + '»', 15, 87, 32);
+  textBox('INFORME: QUÈ LI VA PASSAR A LA TRIPULACIÓ', DRAFT.x || '', 108, 87, 32);
+  y += 32 + 9;
   // autoavaluació
   const table = (title, legend, items, off) => {
     d.setFont('helvetica', 'bold'); d.setFontSize(9.5); d.setTextColor(...NAVY); d.setCharSpace(.8); d.text(title, 15, y); d.setCharSpace(0);
@@ -1819,7 +1827,7 @@ function savePDF() {
     else tline("> NO S'HA POGUT DESAR EL PDF. FES UNA CAPTURA DE PANTALLA.", 'err');
   });
 }
-function snap() { try { window.claude && window.claude.hot && window.claude.hot.snapshot(() => ({ phase, draft: { n: DRAFT.n, g: DRAFT.g, t: DRAFT.t, ev: DRAFT.ev } })); } catch (e) { } }
+function snap() { try { window.claude && window.claude.hot && window.claude.hot.snapshot(() => ({ phase, draft: { n: DRAFT.n, g: DRAFT.g, t: DRAFT.t, x: DRAFT.x, ev: DRAFT.ev } })); } catch (e) { } }
 function spaceEnding() {
   scene = spaceScene; spaceScene.add(ship); camInit = true; ship.rotation.set(0, 0, 0);
   show('visor', false); if (cam.parent) cam.parent.remove(cam); cam.fov = 55; cam.updateProjectionMatrix();
