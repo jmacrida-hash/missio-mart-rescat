@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Missió Mart · El rescat</title>
+<meta name="claude:search" content="Joc 3D de la missió final de Mart per a 2n d'ESO: els alumnes fan l'electròlisi de l'aigua, omplen bombones d'oxigen, condueixen un rover responent preguntes sobre àtoms, molècules, compostos i mescles, rescaten la tripulació a la Cova del Gel, engeguen la nau i, en gravetat zero, envien un missatge a la Terra des d'un terminal verd i el descarreguen en PDF.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:wght@400;700&family=VT323&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#14161f;--y:#ffd23f;--r:#e5483b;--b:#2f6fd6;--g:#2fa35b;--pn:rgba(14,16,24,.78)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#000;color:#fff;font:16px/1.4 'Comic Neue',system-ui,sans-serif}
+canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+h1,h2,h3,.bang{font-family:Bangers,Impact,sans-serif;letter-spacing:.04em;font-weight:400;margin:0;text-transform:uppercase}
+button{font:inherit;cursor:pointer}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+#load{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,#5a2b18,#120806 70%)}
+#load .box{width:min(440px,86vw);text-align:center}
+#load h1{font-size:clamp(40px,8vw,64px);color:var(--y);text-shadow:4px 4px 0 #000}
+#load p{opacity:.85;margin:.3em 0 1.2em}
+#lbar{height:14px;border:3px solid #fff;border-radius:10px;overflow:hidden}
+#lbar i{display:block;height:100%;width:0;background:var(--y);transition:width .2s}
+#lmsg{font-size:14px;margin-top:8px;opacity:.75}
+
+#hud{position:fixed;inset:0;z-index:10;pointer-events:none}
+#hud>*{pointer-events:auto}
+#obj{position:absolute;left:12px;top:12px;max-width:min(380px,calc(100vw - 24px));background:var(--pn);border:3px solid #fff;border-radius:14px;padding:10px 14px;backdrop-filter:blur(4px)}
+#obj .k{font-family:Bangers,Impact,sans-serif;color:var(--y);font-size:15px;letter-spacing:.06em}
+#obj h2{font-size:26px;line-height:1.05}
+#obj p{margin:.25em 0 0;font-size:15px}
+#steps{display:flex;gap:4px;margin-top:8px}
+#steps i{flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,.25)}
+#steps i.on{background:var(--y)}#steps i.done{background:var(--g)}
+
+#side{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+#o2{background:var(--pn);border:3px solid #fff;border-radius:14px;padding:8px 12px;width:200px}
+#o2 .k{font-family:Bangers,Impact,sans-serif;font-size:15px;letter-spacing:.05em}
+#o2 .bar{height:12px;border-radius:6px;background:rgba(255,255,255,.2);overflow:hidden;margin-top:4px}
+#o2 .bar i{display:block;height:100%;width:40%;background:var(--r);transition:width .5s,background .5s}
+#mm{width:200px;height:200px;border:3px solid #fff;border-radius:14px;background:#000;display:block}
+#nav{background:var(--pn);border:3px solid #fff;border-radius:14px;padding:6px 12px;display:flex;align-items:center;gap:10px;width:200px}
+#arrow{width:34px;height:34px;flex:none}
+#navt{font-size:14px;line-height:1.15}
+#navt b{display:block;font-size:16px}
+#menu{background:var(--y);border:3px solid var(--ink);color:var(--ink);border-radius:12px;padding:6px 14px;font-size:16px;font-weight:700;min-height:44px;box-shadow:3px 3px 0 var(--ink)}
+
+#msg{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);width:min(620px,calc(100vw - 24px));background:#fdf8ec;color:var(--ink);border:4px solid var(--ink);border-radius:16px;box-shadow:6px 6px 0 var(--ink);padding:14px 18px 14px}
+#msg h3{font-size:28px;color:var(--r);line-height:1}
+#msg .t{margin:.4em 0 .2em;font-size:17px}
+#msg .eq{font-family:Bangers,Impact,sans-serif;font-size:30px;letter-spacing:.05em;text-align:center;margin:.2em 0}
+#msg .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;justify-content:flex-end}
+.bt{min-height:46px;padding:6px 18px;border:3px solid var(--ink);border-radius:12px;background:var(--y);color:var(--ink);font-weight:700;font-size:17px;box-shadow:3px 3px 0 var(--ink)}
+.bt:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.bt.alt{background:#fff}.bt.ok{background:#bfe8c9}.bt.no{background:#ffd0c9}
+.bt:focus-visible{outline:3px solid var(--b);outline-offset:2px}
+#fb{margin-top:8px;padding:8px 10px;border-radius:10px;font-size:16px}
+#fb.ok{background:#d9f2df}#fb.no{background:#ffe1dc}
+
+#toast{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:#fdf8ec;color:var(--ink);border:3px solid var(--ink);border-radius:12px;box-shadow:4px 4px 0 var(--ink);padding:8px 14px;max-width:min(520px,calc(100vw - 440px));font-size:16px;transition:opacity .4s}
+#toast b.k{font-family:Bangers,Impact,sans-serif;font-weight:400;color:var(--r);letter-spacing:.05em;display:block;font-size:18px}
+
+#drive{position:absolute;left:12px;bottom:14px;display:grid;grid-template-columns:repeat(3,64px);grid-template-rows:repeat(2,64px);gap:6px}
+#drive button{border:3px solid #fff;border-radius:14px;background:var(--pn);color:#fff;font-size:26px;touch-action:none;user-select:none;-webkit-user-select:none}
+#drive button.on{background:var(--y);color:var(--ink)}
+#drive .up{grid-column:2}#drive .lf{grid-column:1;grid-row:2}#drive .dn{grid-column:2;grid-row:2}#drive .rt{grid-column:3;grid-row:2}
+#auto{position:absolute;right:12px;bottom:14px}
+#keys{position:absolute;left:226px;bottom:18px;font-size:13px;opacity:.8;background:var(--pn);padding:4px 10px;border-radius:8px}
+#hold{position:absolute;left:50%;bottom:200px;transform:translateX(-50%)}
+#hold .bt{font-size:22px;padding:10px 30px;touch-action:none;user-select:none;-webkit-user-select:none}
+#fill{position:absolute;right:12px;bottom:14px;background:var(--pn);border:3px solid #fff;border-radius:14px;padding:10px 14px;width:220px}
+#fill .r{display:flex;align-items:center;gap:8px;margin:4px 0;font-size:15px}
+#fill .bar{flex:1;height:12px;border-radius:6px;background:rgba(255,255,255,.2);overflow:hidden}
+#fill .bar i{display:block;height:100%;width:0;background:var(--g)}
+
+#gasp{position:absolute;right:12px;bottom:14px;background:var(--pn);border:3px solid #fff;border-radius:14px;padding:10px 14px;width:230px}
+#gasp .cols{display:flex;gap:18px;justify-content:center;margin-top:6px}
+.gcol{display:flex;flex-direction:column;align-items:center;gap:4px}
+.gtube{position:relative;width:46px;height:150px;border:3px solid #fff;border-top-left-radius:23px;border-top-right-radius:23px;background:rgba(80,160,220,.45);overflow:hidden}
+.gtube i{position:absolute;left:0;right:0;top:0;height:0;background:rgba(255,255,255,.92)}
+.gtube::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(to bottom,transparent 0 6.5px,rgba(20,22,31,.75) 6.5px 7.5px);clip-path:inset(0 60% 0 0)}
+.gcol b{font-size:20px;font-family:Bangers,Impact,sans-serif;letter-spacing:.04em;font-weight:400}
+.gcol small{font-size:14px}
+#fill{position:absolute;right:12px;bottom:14px;background:var(--pn);border:3px solid #fff;border-radius:14px;padding:10px 14px}
+#fill .row{display:flex;gap:14px;margin-top:6px}
+.btl{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:14px}
+.btl .b{position:relative;width:44px;height:120px;border:3px solid #fff;border-radius:18px 18px 10px 10px;overflow:hidden;background:rgba(255,255,255,.08)}
+.btl .b::before{content:"";position:absolute;left:12px;right:12px;top:-12px;height:14px;border:3px solid #fff;border-bottom:0;border-radius:6px 6px 0 0}
+.btl .b i{position:absolute;left:0;right:0;bottom:0;height:0;background:linear-gradient(#bfe8ff,#58b8ff)}
+.btl .b.full{border-color:#2fa35b}
+.btl b{font-family:Bangers,Impact,sans-serif;font-weight:400;font-size:18px;letter-spacing:.04em}
+#info{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:rgba(10,6,4,.55);padding:12px}
+#info .card{width:min(860px,100%);max-height:calc(100vh - 24px);overflow:auto;background:#fdf8ec;color:var(--ink);border:4px solid var(--ink);border-radius:18px;box-shadow:8px 8px 0 var(--ink);padding:18px 20px}
+#info .sl{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:18px;align-items:center}
+#info .sl.hide{display:none!important}
+#info .k{font-family:Bangers,Impact,sans-serif;color:var(--r);font-size:18px;letter-spacing:.06em}
+#info h2{font-size:clamp(28px,4vw,40px);line-height:1}
+#info p{font-size:17px;margin:.5em 0}
+#info svg{width:100%;height:auto;display:block}
+#info .eq{font-family:Bangers,Impact,sans-serif;font-size:28px;letter-spacing:.05em;background:var(--y);border:3px solid var(--ink);border-radius:10px;display:inline-block;padding:2px 12px}
+#info .inav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px}
+#idots{display:flex;gap:6px}#idots i{width:12px;height:12px;border-radius:50%;border:2px solid var(--ink)}#idots i.on{background:var(--ink)}
+@media(max-width:700px){#info .sl{grid-template-columns:1fr}}
+.who{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+.who i{width:40px;height:40px;border-radius:50%;border:3px solid var(--ink);display:grid;place-items:center;font-style:normal;font-family:Bangers,Impact,sans-serif;font-size:20px}
+.say{font-size:18px;background:#fff;border:2px solid var(--ink);border-radius:12px;padding:8px 12px}
+.frm{display:grid;gap:8px;margin-top:8px}
+.frm label{font-weight:700;font-size:15px}
+.frm input,.frm textarea{width:100%;font:16px 'Comic Neue',sans-serif;border:3px solid var(--ink);border-radius:10px;padding:8px 10px;background:#fff;color:var(--ink)}
+.frm textarea{min-height:120px;resize:vertical}
+.frm .two{display:grid;grid-template-columns:2fr 1fr;gap:8px}
+.tips{font-size:14px;background:#fff3c4;border-radius:10px;padding:6px 10px}
+.prog{height:16px;border:3px solid var(--ink);border-radius:9px;overflow:hidden;margin:10px 0}
+.prog i{display:block;height:100%;width:0;background:var(--g)}
+#msg{max-height:calc(100vh - 36px);overflow:auto}
+#start{position:fixed;inset:0;z-index:15;display:grid;place-items:center;padding:14px;background:linear-gradient(rgba(8,4,2,.15),rgba(8,4,2,.65))}
+#start .box{width:min(560px,100%);text-align:center}
+#start h1{font-size:clamp(46px,9vw,84px);line-height:.95;color:#ffd23f;text-shadow:5px 5px 0 #14161f}
+#start .sub{font-family:Bangers,Impact,sans-serif;letter-spacing:.08em;font-size:clamp(20px,3.5vw,28px);color:#fff;text-shadow:3px 3px 0 #14161f;margin:.2em 0 .6em}
+#start p{background:rgba(14,16,24,.72);border-radius:12px;padding:10px 14px;margin:0 0 14px;font-size:17px}
+#start .main{display:block;width:100%;font-size:30px;min-height:76px;font-family:Bangers,Impact,sans-serif;letter-spacing:.06em;font-weight:400}
+#start .more{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+#start .more .bt{font-size:15px;min-height:52px;padding:6px 8px;background:#fdf8ec}
+#start small{display:block;margin-top:8px;opacity:.85;font-size:14px;text-shadow:1px 1px 0 #000}
+#start .parts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;text-align:left}
+#start .pt{display:flex;gap:10px;align-items:center;min-height:84px;padding:10px 12px;border:4px solid var(--ink);border-radius:14px;background:#fdf8ec;color:var(--ink);box-shadow:4px 4px 0 var(--ink);font:inherit;text-align:left}
+#start .pt .n{flex:none;width:44px;height:44px;border-radius:50%;border:3px solid var(--ink);display:grid;place-items:center;font:400 24px Bangers,Impact,sans-serif;background:var(--y)}
+#start .pt b{display:block;font:400 22px Bangers,Impact,sans-serif;letter-spacing:.04em;line-height:1}
+#start .pt span{font-size:14px}
+#start .pt.done .n{background:#2fa35b;color:#fff}
+#start .pt.lock{background:#c9c4b8;box-shadow:none;cursor:not-allowed;opacity:.85}
+#start .pt.lock .n{background:#8a857a;color:#fff}
+#start .pt:not(.lock):hover{transform:translate(-1px,-1px);box-shadow:5px 5px 0 var(--ink)}
+#start .pt:focus-visible{outline:3px solid var(--b);outline-offset:2px}
+#skip{position:fixed;right:16px;bottom:16px;z-index:16}
+@media(max-width:520px){#start .parts{grid-template-columns:1fr}}
+#visor{position:fixed;inset:0;z-index:8;pointer-events:none;background:radial-gradient(ellipse 78% 74% at 50% 50%,transparent 62%,rgba(12,16,22,.55) 82%,rgba(4,6,9,.97) 100%)}
+#visor::before{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.06) 38%,transparent 46%),linear-gradient(200deg,transparent 60%,rgba(160,200,255,.05) 70%,transparent 80%)}
+#visor .hud{position:absolute;top:13%;font-family:VT323,monospace;font-size:20px;line-height:1.15;color:#7fe8ff;text-shadow:0 0 6px rgba(80,220,255,.8);opacity:.85}
+#visor .l{left:12%;transform:perspective(400px) rotateY(18deg)}#visor .r{right:12%;text-align:right;transform:perspective(400px) rotateY(-18deg)}
+#visor .ch{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px;border:2px solid rgba(127,232,255,.5);border-radius:50%}
+@keyframes mvA{0%,22%{transform:translate(0,0)}52%,84%{transform:translate(var(--dx),var(--dy))}100%{transform:translate(0,0)}}
+@keyframes boltK{0%,18%{opacity:.2}24%,48%{opacity:1}56%,100%{opacity:.2}}
+@keyframes fadeK{0%,22%{opacity:1}40%,90%{opacity:.25}100%{opacity:1}}
+@keyframes fadeP{0%,50%{opacity:0}60%,86%{opacity:1}96%,100%{opacity:0}}
+.mv{animation:mvA 7s ease-in-out infinite}.bolt{animation:boltK 7s infinite}.lw{animation:fadeK 7s infinite}.lp{animation:fadeP 7s infinite}
+#fade{position:fixed;inset:0;background:#000;z-index:30;pointer-events:none;opacity:1;transition:opacity .6s;display:grid;place-items:center;color:#fff;font-family:Bangers,Impact,sans-serif;font-size:28px;letter-spacing:.05em}
+#act{position:absolute;left:50%;bottom:110px;transform:translateX(-50%);font-size:20px}
+#ign{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);width:min(760px,calc(100vw - 24px));background:linear-gradient(#1b2430,#0e141b);border:3px solid #5fd4ff;border-radius:16px;box-shadow:0 0 24px rgba(95,212,255,.35);padding:12px 16px;color:#d8f4ff}
+#ign .scr{font-family:VT323,monospace;font-size:22px;background:#04121a;border:2px solid #2b6c86;border-radius:8px;padding:6px 10px;min-height:58px;color:#7fe0ff;white-space:pre-wrap}
+#ign .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px;align-items:stretch}
+#ign .sw{flex:1 1 90px;min-height:64px;border:3px solid #5fd4ff;border-radius:12px;background:#0b1a24;color:#d8f4ff;font:700 16px 'Comic Neue',sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+#ign .sw b{font-family:Bangers,Impact,sans-serif;font-weight:400;font-size:24px;letter-spacing:.04em}
+#ign .sw.on{background:#1d6b3a;border-color:#7dff9e}#ign .sw.bad{background:#6b1d1d;border-color:#ff7d7d}
+#ign .sw:disabled{opacity:.55;cursor:default}
+#ign .go{flex:1 1 100%;min-height:64px;border:3px solid #ff7d4d;border-radius:12px;background:#4a1608;color:#ffd9c7;font:400 26px Bangers,Impact,sans-serif;letter-spacing:.06em;touch-action:none;user-select:none;-webkit-user-select:none}
+#ign .go.ready{background:#c8401a;color:#fff}
+#ign .k{font-family:Bangers,Impact,sans-serif;letter-spacing:.06em;color:#5fd4ff;font-size:18px}
+#term{position:fixed;inset:0;z-index:25;background:#000;color:#39ff6a;font-family:VT323,monospace;font-size:22px;line-height:1.25;overflow:hidden}
+#rain{position:absolute;inset:0;width:100%;height:100%;opacity:.28}
+#term .scr{position:relative;max-width:900px;height:100%;margin:0 auto;padding:22px 20px;overflow:auto;text-shadow:0 0 6px rgba(57,255,106,.8)}
+#term::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(transparent 0 2px,rgba(0,0,0,.35) 2px 4px);box-shadow:inset 0 0 120px rgba(0,0,0,.9)}
+#term p{margin:.15em 0;white-space:pre-wrap}
+#term label{display:block;margin-top:10px}
+#term input,#term textarea{width:100%;background:rgba(0,30,10,.6);color:#39ff6a;border:2px solid #39ff6a;border-radius:4px;font:22px VT323,monospace;padding:6px 8px;text-shadow:0 0 6px rgba(57,255,106,.8);caret-color:#39ff6a}
+#term textarea{min-height:170px;resize:vertical}
+#term input:focus,#term textarea:focus{outline:none;box-shadow:0 0 12px rgba(57,255,106,.6)}
+#term .tb{background:#000;color:#39ff6a;border:2px solid #39ff6a;font:24px VT323,monospace;padding:6px 18px;margin:12px 10px 0 0;min-height:46px;text-shadow:inherit}
+#term .tb:hover,#term .tb:focus-visible{background:#39ff6a;color:#000;outline:none}
+#term .rk{font-size:20px;padding:4px 12px;margin:4px 8px 0 0;min-height:40px}#term .rk.sel{background:#39ff6a;color:#000}#term .sk{margin:10px 0 4px}#term .sk p{margin:0}
+#term .err{color:#ff6a6a;text-shadow:0 0 6px rgba(255,80,80,.8)}
+#term .cur::after{content:"█";animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+#mlist{display:none!important;position:absolute;right:12px;top:52px;background:#fdf8ec;color:var(--ink);border:3px solid var(--ink);border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:4px;z-index:5}
+#mlist button{border:0;background:none;text-align:left;padding:6px 10px;border-radius:8px;font-weight:700}
+#mlist button:hover{background:var(--y)}
+#err{position:fixed;left:8px;bottom:8px;z-index:60;background:#300;color:#fdd;font:12px monospace;padding:6px 8px;border-radius:6px;max-width:90vw}
+@media(max-width:720px){#side{transform:scale(.8);transform-origin:top right}#keys{display:none}#toast{max-width:calc(100vw - 24px);top:auto;bottom:170px}#obj h2{font-size:21px}#obj p{font-size:14px}}
+</style>
+</head>
+<body>
+<div id="load"><div class="box"><h1>Missió Mart</h1><p>El rescat de l'equip Ares-7</p><div id="lbar"><i></i></div><div id="lmsg">Carregant el motor 3D…</div></div></div>
+<canvas id="gl"></canvas>
+<div id="hud" class="hide">
+  <div id="obj"><div class="k" id="objk">MISSIÓ</div><h2 id="objt"></h2><p id="objp"></p><div id="steps"></div></div>
+  <div id="side">
+    <button id="menu" type="button">⌂ Inici</button>
+    <div id="o2"><div class="k">Oxigen de l'equip Ares: <span id="o2v">40%</span></div><div class="bar"><i id="o2b"></i></div></div>
+    <div id="nav" class="hide"><svg id="arrow" viewBox="-20 -20 40 40" aria-hidden="true"><path d="M0-16 11 12 0 6-11 12Z" fill="#ffd23f" stroke="#14161f" stroke-width="2.5" stroke-linejoin="round"/></svg><div id="navt"></div></div>
+    <canvas id="mm" class="hide" width="400" height="400" aria-label="Mapa"></canvas>
+  </div>
+  <div id="mlist" class="hide"></div>
+  <div id="toast" class="hide"></div>
+  <div id="drive" class="hide" aria-label="Controls del rover">
+    <button class="up" data-k="up" aria-label="Endavant">▲</button><button class="lf" data-k="left" aria-label="Esquerra">◀</button><button class="dn" data-k="down" aria-label="Enrere">▼</button><button class="rt" data-k="right" aria-label="Dreta">▶</button>
+  </div>
+  <div id="keys" class="hide">Fletxes o WASD per conduir · arrossega per mirar</div>
+  <button id="auto" class="bt alt hide" type="button">Pilot automàtic: NO</button>
+  <button id="act" class="bt hide" type="button">Obre les comunicacions (E)</button>
+  <div id="ign" class="hide"></div>
+  <div id="hold" class="hide"><button class="bt" id="holdb" type="button">Mantén premut per omplir</button></div>
+  <div id="fill" class="hide"><div class="bang" style="font-size:18px">Bombones d'oxigen</div><div class="row">
+    <div class="btl"><div class="b"><i></i></div><b>0 bar</b>Bombona 1</div><div class="btl"><div class="b"><i></i></div><b>0 bar</b>Bombona 2</div><div class="btl"><div class="b"><i></i></div><b>0 bar</b>Bombona 3</div></div></div>
+  <div id="gasp" class="hide"><div class="bang" style="font-size:18px">Gas recollit als tubs</div><div class="cols">
+    <div class="gcol"><div class="gtube"><i id="gA"></i></div><b id="gAv">0 mL</b><small id="gAn">Tub A</small></div>
+    <div class="gcol"><div class="gtube"><i id="gB"></i></div><b id="gBv">0 mL</b><small id="gBn">Tub B</small></div></div></div>
+  <div id="msg" class="hide" role="dialog" aria-live="polite"><h3 id="mh"></h3><div class="t" id="mt"></div><div id="fb" class="hide"></div><div class="btns" id="mb"></div></div>
+</div>
+<div id="info" class="hide" role="dialog" aria-label="Com obtenim oxigen de l'aigua"><div class="card">
+  <section class="sl">
+    <div><div class="k">Fàbrica d'oxigen · 1/3</div><h2>Què és l'electròlisi?</h2>
+      <p>L'aigua està feta de molècules <b>H₂O</b>: cadascuna té <b>1 àtom d'oxigen</b> i <b>2 d'hidrogen</b> units.</p>
+      <p>Si hi fem passar <b>electricitat</b>, les molècules es trenquen. Els àtoms es tornen a unir d'una altra manera:</p>
+      <p>• hidrogen amb hidrogen → <b>H₂</b> (hidrogen)<br>• oxigen amb oxigen → <b>O₂</b> (l'oxigen que respirem)</p>
+      <p><span class="eq">2 H₂O → 2 H₂ + O₂</span></p>
+      <p>Abans i després hi ha els mateixos àtoms (4 H i 2 O). Amb 2 molècules d'aigua en surten <b>2 d'hidrogen</b> i <b>1 d'oxigen</b>.</p></div>
+    <svg viewBox="0 0 360 270" role="img" aria-label="Animació: dues molècules d'aigua es trenquen i formen dues molècules d'hidrogen i una d'oxigen">
+      <g font-family="Comic Neue,sans-serif" font-weight="700" text-anchor="middle">
+        <text x="70" y="252" font-size="18" class="lw">2 H₂O</text><text x="70" y="270" font-size="12" class="lw">aigua</text>
+        <text x="335" y="60" font-size="16" class="lp">H₂</text><text x="335" y="130" font-size="16" class="lp">H₂</text><text x="345" y="210" font-size="16" class="lp">O₂</text>
+        <text x="290" y="252" font-size="13" class="lp">hidrogen + oxigen</text>
+        <path class="bolt" d="M182 100l-22 46h18l-12 40 34-54h-19l13-32z" fill="#ffd23f" stroke="#14161f" stroke-width="3" stroke-linejoin="round"/>
+        <text x="180" y="210" font-size="13" class="bolt">electricitat</text>
+        <g class="mv" style="--dx:202px;--dy:125px"><circle cx="70" cy="80" r="18" fill="#e5483b" stroke="#14161f" stroke-width="2.5"/><text x="70" y="86" font-size="16" fill="#fff">O</text></g>
+        <g class="mv" style="--dx:232px;--dy:-43px"><circle cx="48" cy="98" r="11" fill="#fff" stroke="#14161f" stroke-width="2.5"/><text x="48" y="103" font-size="12">H</text></g>
+        <g class="mv" style="--dx:210px;--dy:-43px"><circle cx="92" cy="98" r="11" fill="#fff" stroke="#14161f" stroke-width="2.5"/><text x="92" y="103" font-size="12">H</text></g>
+        <g class="mv" style="--dx:238px;--dy:15px"><circle cx="70" cy="190" r="18" fill="#e5483b" stroke="#14161f" stroke-width="2.5"/><text x="70" y="196" font-size="16" fill="#fff">O</text></g>
+        <g class="mv" style="--dx:232px;--dy:-83px"><circle cx="48" cy="208" r="11" fill="#fff" stroke="#14161f" stroke-width="2.5"/><text x="48" y="213" font-size="12">H</text></g>
+        <g class="mv" style="--dx:210px;--dy:-83px"><circle cx="92" cy="208" r="11" fill="#fff" stroke="#14161f" stroke-width="2.5"/><text x="92" y="213" font-size="12">H</text></g>
+      </g>
+    </svg>
+  </section>
+  <section class="sl hide">
+    <div><div class="k">Fàbrica d'oxigen · 2/3</div><h2>Com ho farem al laboratori</h2>
+      <p><b>1.</b> Un recipient amb aigua i dos tubs plens d'aigua, cap per avall.</p>
+      <p><b>2.</b> Connectem la <b>bateria del rover</b>: un cable a cada tub.</p>
+      <p><b>3.</b> Hi afegim una mica de <b>bicarbonat</b>: l'aigua pura gairebé no deixa passar l'electricitat.</p>
+      <p><b>4.</b> A dalt de cada tub s'hi acumula un gas. <b>Fixa't en quin tub n'hi ha més!</b></p></div>
+    <svg viewBox="0 0 360 300" role="img" aria-label="Muntatge de l'electròlisi amb bateria, recipient d'aigua i dos tubs">
+      <rect x="20" y="210" width="70" height="46" rx="6" fill="#3b3f46" stroke="#14161f" stroke-width="3"/><rect x="20" y="210" width="70" height="10" fill="#e06a2c"/>
+      <text x="55" y="244" fill="#fff" font-size="13" font-weight="700" text-anchor="middle" font-family="Comic Neue,sans-serif">bateria</text>
+      <path d="M40 210V170H150V262" fill="none" stroke="#14161f" stroke-width="3"/><path d="M72 210V186H230V262" fill="none" stroke="#e5483b" stroke-width="3"/>
+      <rect x="120" y="140" width="160" height="140" rx="8" fill="#cfe9fb" stroke="#14161f" stroke-width="3"/>
+      <rect x="123" y="170" width="154" height="107" fill="#8cc8ef"/>
+      <rect x="135" y="60" width="30" height="190" rx="15" fill="#8cc8ef" stroke="#14161f" stroke-width="3"/><rect x="138" y="63" width="24" height="80" rx="12" fill="#fff"/>
+      <rect x="215" y="60" width="30" height="190" rx="15" fill="#8cc8ef" stroke="#14161f" stroke-width="3"/><rect x="218" y="63" width="24" height="40" rx="12" fill="#fff"/>
+      <g fill="#fff" stroke="#14161f" stroke-width="1"><circle cx="150" cy="230" r="3"/><circle cx="146" cy="205" r="3"/><circle cx="153" cy="180" r="3"/><circle cx="148" cy="158" r="3"/><circle cx="230" cy="225" r="3"/><circle cx="233" cy="185" r="3"/><circle cx="228" cy="150" r="3"/></g>
+      <rect x="146" y="240" width="8" height="30" fill="#14161f"/><rect x="226" y="240" width="8" height="30" fill="#14161f"/>
+      <g font-family="Comic Neue,sans-serif" font-size="15" font-weight="700" text-anchor="middle"><text x="150" y="40">Tub A</text><text x="230" y="40">Tub B</text></g>
+      <path d="M262 75h40M262 120h40" stroke="#14161f" stroke-width="2" stroke-dasharray="4 3"/>
+      <text x="306" y="80" font-size="13" font-family="Comic Neue,sans-serif">gas</text>
+      <text x="200" y="298" font-size="13" text-anchor="middle" font-family="Comic Neue,sans-serif">aigua + bicarbonat</text>
+    </svg>
+  </section>
+  <section class="sl hide">
+    <div><div class="k">Es fa de veritat · 3/3</div><h2>Oxigen a l'espai</h2>
+      <p>A l'<b>Estació Espacial Internacional</b> fan l'electròlisi de l'aigua cada dia per donar oxigen als astronautes. L'aigua es recicla de la humitat de l'aire i de l'orina.</p>
+      <p>A <b>Mart</b>, el 2021, l'aparell <b>MOXIE</b> del rover Perseverance va fabricar oxigen a partir del CO₂ de l'aire: <b>122 grams</b>, el que respira un gos petit en unes 10 hores.</p>
+      <p><b>Ara et toca a tu!</b></p></div>
+    <svg viewBox="0 0 360 260" role="img" aria-label="L'Estació Espacial i Mart">
+      <g stroke="#14161f" stroke-width="3"><rect x="20" y="32" width="200" height="9" fill="#9aa0a8"/><rect x="24" y="8" width="52" height="56" fill="#1d3f8a"/><rect x="164" y="8" width="52" height="56" fill="#1d3f8a"/><rect x="90" y="22" width="60" height="28" rx="12" fill="#eee"/></g>
+      <text x="120" y="88" font-size="14" font-weight="700" text-anchor="middle" font-family="Comic Neue,sans-serif">Estació Espacial</text>
+      <defs><radialGradient id="mg2" cx=".4" cy=".35"><stop offset="0" stop-color="#e08a55"/><stop offset="1" stop-color="#8a3a1c"/></radialGradient></defs>
+      <circle cx="250" cy="175" r="72" fill="url(#mg2)" stroke="#14161f" stroke-width="3"/><path d="M212 116Q250 98 288 116Q250 128 212 116Z" fill="#fff" stroke="#14161f" stroke-width="2"/>
+      <text x="250" y="258" font-size="14" font-weight="700" text-anchor="middle" font-family="Comic Neue,sans-serif">Mart</text>
+    </svg>
+  </section>
+  <div class="inav"><button class="bt alt" id="ip" type="button">◀ Enrere</button><div id="idots"><i class="on"></i><i></i><i></i></div><button class="bt" id="inx" type="button">Següent ▶</button></div>
+</div></div>
+<div id="term" class="hide" role="dialog" aria-label="Terminal de comunicacions"><canvas id="rain"></canvas><div class="scr" id="tscr"></div></div>
+<div id="start" class="hide">
+  <div class="box" id="s1"><h1>Missió Mart</h1><div class="sub">El rescat de l'equip Ares-7</div>
+    <div id="pwbox"><p style="margin:10px 0 6px">Escriu la <b>contrasenya</b> que t'ha donat el professor:</p>
+    <input id="pw" type="text" autocomplete="off" spellcheck="false" maxlength="20" style="font:700 20px monospace;letter-spacing:.2em;text-align:center;padding:8px 12px;border-radius:8px;border:2px solid #fff6;background:#0008;color:#fff;width:220px;text-transform:uppercase">
+    <div id="pwerr" style="color:#ff8a7a;font-weight:700;min-height:22px;margin-top:6px"></div></div>
+    <button class="bt main" id="go1" type="button">START ▶</button></div>
+  <div class="box hide" id="s2"><h1>Missió Mart</h1><div class="sub">El rescat de l'equip Ares-7</div>
+    <p>L'equip de la base <b>Ares-7</b> és a la <b>Cova del Gel</b> i se'ls acaba l'<b>oxigen</b>. Completa les 4 parts de la missió, per ordre.</p>
+    <div class="parts" id="parts"></div></div>
+</div>
+<button id="skip" class="bt alt hide" type="button">Salta ▶</button>
+<div id="visor" class="hide"><div class="hud l">O₂ 100%<br>PRESSIÓ 101 kPa<br>TEMP. 21 °C</div><div class="hud r">GRAVETAT: 0 g<br>ÒRBITA DE MART<br>NAU ARES-7</div><div class="ch"></div></div>
+<div id="fade"><span id="fadet"></span></div>
+<div id="err" class="hide"></div>
+<script>
+addEventListener('error',e=>{const d=document.getElementById('err');d.classList.remove('hide');d.textContent='Error: '+(e.message||e)+(e.filename?' ('+e.filename.split('/').pop()+':'+e.lineno+')':'')});
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
